@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>My Offered Rides</h1>
+    <p>These are the trips you have created.</p>
+
+     {% if trips.items %}
+        <div class="list-group">
+            {% for trip in trips.items %}
+            <a href="{{ url_for('main.trip_detail', trip_id=trip.id) }}" class="list-group-item list-group-item-action flex-column align-items-start mb-2 shadow-sm">
+                <div class="d-flex w-100 justify-content-between">
+                <h5 class="mb-1">{{ trip.origin }} <i class="fas fa-long-arrow-alt-right"></i> {{ trip.destination }}</h5>
+                <small>{{ trip.departure_time.strftime('%Y-%m-%d %H:%M') }}</small>
+                </div>
+                <p class="mb-1">
+                    <span class="badge bg-secondary">{{ trip.trip_type.value }}</span>
+                    <span class="ms-2"><i class="fas fa-chair"></i> {{ trip.seats_left }}/{{ trip.total_seats }} seats left</span>
+                     {% if trip.price_per_seat is not none %}
+                    <span class="ms-2"><i class="fas fa-dollar-sign"></i> {{ "%.2f"|format(trip.price_per_seat) if trip.price_per_seat > 0 else 'Free' }}</span>
+                    {% endif %}
+                </p>
+                <small>Status: {{ trip.status }} | Bookings: {{ trip.bookings.count() }} | Packages: {{ trip.packages.count() if trip.trip_type == TripType.CARPOOL else 'N/A' }} </small>
+                 {# Add Edit/Cancel controls here maybe #}
+            </a>
+            {% endfor %}
+        </div>
+
+        {# Pagination Links (Copy from list_trips.html and adjust route) #}
+         <nav aria-label="My Trips navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                <li class="page-item {{ 'disabled' if not trips.has_prev else '' }}">
+                    <a class="page-link" href="{{ url_for('main.my_trips', page=trips.prev_num) }}">Previous</a>
+                </li>
+                {% for page_num in trips.iter_pages() %}
+                    {% if page_num %}
+                        <li class="page-item {{ 'active' if page_num == trips.page else '' }}">
+                            <a class="page-link" href="{{ url_for('main.my_trips', page=page_num) }}">{{ page_num }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {{ 'disabled' if not trips.has_next else '' }}">
+                    <a class="page-link" href="{{ url_for('main.my_trips', page=trips.next_num) }}">Next</a>
+                </li>
+            </ul>
+        </nav>
+
+    {% else %}
+        <p>You haven't created any trips yet. <a href="{{ url_for('main.create_trip') }}">Offer a ride?</a></p>
+    {% endif %}
+
+{% endblock %}

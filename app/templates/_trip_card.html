@@ -1,0 +1,30 @@
+{# app/templates/_trip_card.html - Represents a single trip summary #}
+<div class="card h-100 shadow-sm">
+  <div class="card-header" style="background: #f8f9fa;">
+    <span class="badge bg-secondary">{{ trip.trip_type.value }}</span>
+    {% if trip.trip_type == TripType.CARPOOL and trip.accepting_packages %}
+      <span class="badge bg-info text-dark ms-1"><i class="fas fa-box"></i> Packages OK</span>
+    {% endif %}
+  </div>
+  <div class="card-body">
+    <h5 class="card-title">{{ trip.origin }} <i class="fas fa-long-arrow-alt-right"></i> {{ trip.destination }}</h5>
+    <p class="card-text">
+        <small class="text-muted">
+            <i class="fas fa-calendar-alt"></i> {{ trip.departure_time.strftime('%a, %b %d %Y') }} <br>
+            <i class="fas fa-clock"></i> {{ trip.departure_time.strftime('%I:%M %p') }}
+        </small>
+    </p>
+    <p class="card-text">
+        <i class="fas fa-chair"></i> {{ trip.seats_left }} / {{ trip.total_seats }} seats left
+        {% if trip.price_per_seat is not none and trip.price_per_seat > 0 %}
+        <span class="fw-bold ms-2"> ${{ "%.2f"|format(trip.price_per_seat) }} / seat</span>
+        {% elif trip.price_per_seat == 0 %}
+         <span class="fw-bold ms-2 text-success">Free</span>
+        {% endif %}
+    </p>
+     <p class="card-text"><small class="text-muted">Driver: {{ trip.owner.username }}</small></p>
+  </div>
+  <div class="card-footer text-center">
+    <a href="{{ url_for('main.trip_detail', trip_id=trip.id) }}" class="btn btn-sm btn-primary">View Details</a>
+  </div>
+</div>

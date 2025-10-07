@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="row">
+        {# Left Column - Trip Details #}
+        <div class="col-md-7 col-lg-8">
+            <nav aria-label="breadcrumb">
+              <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.list_trips') }}">Trips</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Details</li>
+              </ol>
+            </nav>
+
+            <h1 class="mb-3">{{ trip.origin }} <i class="fas fa-long-arrow-alt-right"></i> {{ trip.destination }}</h1>
+            <span class="badge bg-secondary fs-6 me-2">{{ trip.trip_type.value }}</span>
+            {% if trip.trip_type == TripType.CARPOOL and trip.accepting_packages %}
+              <span class="badge bg-info text-dark fs-6"><i class="fas fa-box"></i> Accepting Packages</span>
+            {% endif %}
+
+             <hr>
+
+             <div class="row mb-3">
+                 <div class="col-md-6">
+                    <p><strong><i class="fas fa-user-circle me-1"></i> Driver/Organizer:</strong> {{ trip.owner.username }}</p>
+                    <p><strong><i class="fas fa-calendar-alt me-1"></i> Departure:</strong> {{ trip.departure_time.strftime('%A, %B %d, %Y') }}</p>
+                    <p><strong><i class="fas fa-clock me-1"></i> Time:</strong> {{ trip.departure_time.strftime('%I:%M %p') }}</p>
+                 </div>
+                 <div class="col-md-6">
+                    <p><strong><i class="fas fa-chair me-1"></i> Seats Left:</strong> <span class="fw-bold fs-5">{{ trip.seats_left }}</span> / {{ trip.total_seats }}</p>
+                    <p><strong><i class="fas fa-dollar-sign me-1"></i> Price:</strong>
+                        {% if trip.price_per_seat is not none and trip.price_per_seat > 0 %}
+                           ${{ "%.2f"|format(trip.price_per_seat) }} per seat
+                        {% elif trip.price_per_seat == 0 %}
+                           <span class="text-success fw-bold">Free</span>
+                        {% else %}
+                           Not specified
+                        {% endif %}
+                    </p>
+                     {% if trip.vehicle_details %}
+                    <p><strong><i class="fas fa-car me-1"></i> Vehicle:</strong> {{ trip.vehicle_details }}</p>
+                     {% endif %}
+                 </div>
+             </div>
+
+            {% if trip.description %}
+                <h5>Description / Notes:</h5>
+                <p>{{ trip.description }}</p>
+            {% endif %}
+
+            <hr>
+
+            {# --- Passengers List --- #}
+            <h5><i class="fas fa-users me-1"></i> Passengers Booked ({{ trip.bookings.count() }})</h5>
+            {% if trip.bookings.count() > 0 %}
+                <ul class="list-group list-group-flush mb-3">
+                {% for booking in trip.bookings %}
+                    <li class="list-group-item">
+                        {{ booking.passenger.username }} ({{ booking.seats_booked }} seat{{ 's' if booking.seats_booked > 1 else '' }})
+                        <small class="text-muted">- Booked on {{ booking.booking_time.strftime('%Y-%m-%d') }}</small>
+                        {# Add cancel button for owner if needed #}
+                    </li>
+                {% endfor %}
+                </ul>
+            {% else %}
+                <p>No passengers have booked yet.</p>
+            {% endif %}
+
+
+            
+
+            {# --- Packages List (if applicable) --- #}
+            {% if trip.trip_type == TripType.CARPOOL and trip.accepting_packages %}
+            <hr>
+            <h5><i class="fas fa-box-open me-1"></i> Packages Requested ({{ trip.packages.count() }})</h5>
+                {% if trip.packages.count() > 0 %}
+                     <ul class="list-group list-group-flush mb-3">
+                        {% for package in trip.packages %}
+                         <li class="list-group-item d-flex justify-content-between align-items-center">
+                             <div> {# Wrap text content #}
+                                 <strong>{{ package.description }}</strong> (from {{ package.sender.username }})
+                                 {# Display status prominently #}
+                                 {% set status_badge = {'Pending Acceptance': 'bg-warning text-dark', 'Accepted': 'bg-success', 'Rejected': 'bg-danger', 'In Transit': 'bg-info text-dark', 'Delivered': 'bg-secondary'} %}
+                                 <span class="badge {{ status_badge.get(package.status, 'bg-light text-dark') }} ms-1">{{ package.status }}</span> <br>
+                                 <small>Size: {{ package.size or 'N/A' }} | Price: ${{ "%.2f"|format(package.price) if package.price else 'N/A' }}</small>
+                             </div>
+                             <div> {# Wrap buttons #}
+                                 {# Add accept/reject/update status buttons for trip owner #}
+                                 {% if current_user.is_authenticated and current_user.id == trip.owner_id %}
+                                     {# --- Conditionally show Accept/Reject Buttons --- #}
+                                     {% if package.status == 'Pending Acceptance' %}
+                                         {# --- ACCEPT BUTTON FORM --- #}
+                                         <form action="{{ url_for('main.accept_package', package_id=package.id) }}" method="POST" class="d-inline ms-1" onsubmit="return confirm('Accept this package delivery?');">
+                                             {# IMPORTANT: Add CSRF token if using Flask-WTF globally #}
+                                             <input type="hidden" name="csrf_token">
+                                             <button type="submit" class="btn btn-sm btn-success" title="Accept Package"><i class="fas fa-check"></i></button>
+                                         </form>
+                                         {# --- REJECT BUTTON FORM (Optional) --- #}
+                                         <form action="{{ url_for('main.reject_package', package_id=package.id) }}" method="POST" class="d-inline ms-1" onsubmit="return confirm('Reject this package delivery?');">
+                                             <input type="hidden" name="csrf_token">
+                                             <button type="submit" class="btn btn-sm btn-danger" title="Reject Package"><i class="fas fa-times"></i></button>
+                                         </form>
+                                      {% elif package.status == 'Accepted' %}
+                                         {# Add button to mark 'In Transit' or 'Delivered' maybe #}
+                                         <form action="#" method="POST" class="d-inline ms-1"> {# Placeholder for Mark Delivered #}
+                                             <input type="hidden" name="csrf_token">
+                                             <button type="submit" class="btn btn-sm btn-info disabled" title="Mark Delivered (Not Impl.)"><i class="fas fa-truck-loading"></i></button>
+                                         </form>
+                                     {% endif %}
+                                      {# Add more buttons for other statuses if needed #}
+                                 {% endif %} {# End check if user is owner #}
+                             </div> {# End button wrapper #}
+                         </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                     <p>No packages requested for this trip yet.</p>
+                {% endif %}
+            {% endif %} {# End check if carpool and accepting packages #}
+
+        {# Right Column - Action Forms #}
+        <div class="col-md-5 col-lg-4">
+            {# --- Booking Form --- #}
+             {% if current_user.is_authenticated %}
+                {% if current_user.id == trip.owner_id %}
+                     <div class="card bg-light mb-4">
+                         <div class="card-body">
+                             <h5 class="card-title">Manage Your Trip</h5>
+                             <p>You are the owner of this trip.</p>
+                              {# Add Edit/Cancel trip buttons here #}
+                             <a href="#" class="btn btn-sm btn-warning disabled">Edit Trip (Not Impl.)</a>
+                             <form action="#" method="POST" class="d-inline ms-1"> {# Replace # with cancel route #}
+                                 <input type="hidden" name="csrf_token" />
+                                 <button type="submit" class="btn btn-sm btn-danger disabled">Cancel Trip (Not Impl.)</button>
+                             </form>
+                         </div>
+                     </div>
+                {% elif existing_booking %}
+                     <div class="card bg-light mb-4">
+                         <div class="card-body">
+                             <h5 class="card-title">Your Booking</h5>
+                             <p>You have booked <strong>{{ existing_booking.seats_booked }} seat{{ 's' if existing_booking.seats_booked > 1 else '' }}</strong> on this trip.</p>
+                              <form action="{{ url_for('main.cancel_booking', booking_id=existing_booking.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel your booking?');">
+                                <input type="hidden" name="csrf_token" />
+                                <button type="submit" class="btn btn-danger w-100">Cancel My Booking</button>
+                             </form>
+                         </div>
+                     </div>
+                {% elif trip.seats_left > 0 %}
+                     <div class="card bg-light mb-4">
+                         <div class="card-body">
+                             <h5 class="card-title">Book Your Seat(s)</h5>
+                             <form action="{{ url_for('main.book_trip', trip_id=trip.id) }}" method="POST" novalidate>
+                                 {{ booking_form.hidden_tag() }}
+                                 <div class="mb-3">
+                                     {{ booking_form.seats_to_book.label(class="form-label") }}
+                                     {{ booking_form.seats_to_book(class="form-control", type="number", min="1", max=trip.seats_left) }}
+                                     {% if booking_form.seats_to_book.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {% for error in booking_form.seats_to_book.errors %}{{ error }}{% endfor %}
+                                        </div>
+                                    {% endif %}
+                                 </div>
+                                 {{ booking_form.submit(class="btn btn-primary w-100") }}
+                             </form>
+                         </div>
+                     </div>
+                {% else %}
+                    <div class="alert alert-warning" role="alert">
+                      Sorry, this trip is fully booked!
+                    </div>
+                {% endif %}
+
+                 {# --- Package Form (Show only if carpool, accepting packages, and user is not owner) --- #}
+                 {% if trip.trip_type == TripType.CARPOOL and trip.accepting_packages and current_user.id != trip.owner_id %}
+                     <div class="card bg-light mb-4">
+                         <div class="card-body">
+                             <h5 class="card-title"><i class="fas fa-box me-1"></i> Send a Package</h5>
+                             <form action="{{ url_for('main.add_package', trip_id=trip.id) }}" method="POST" novalidate>
+                                 {{ package_form.hidden_tag() }}
+                                 <div class="mb-2">
+                                     {{ package_form.description.label(class="form-label small") }}
+                                     {{ package_form.description(class="form-control form-control-sm" + (" is-invalid" if package_form.description.errors else "")) }}
+                                      {% if package_form.description.errors %}
+                                        <div class="invalid-feedback">{% for error in package_form.description.errors %}{{ error }}{% endfor %}</div>
+                                      {% endif %}
+                                 </div>
+                                  <div class="mb-2">
+                                     {{ package_form.size.label(class="form-label small") }}
+                                     {{ package_form.size(class="form-control form-control-sm" + (" is-invalid" if package_form.size.errors else "")) }}
+                                      {% if package_form.size.errors %} <div class="invalid-feedback">...</div> {% endif %}
+                                 </div>
+                                 {# Add other package form fields similarly (receiver, price, etc.) #}
+                                 <div class="mb-2">
+                                     {{ package_form.agreed_price.label(class="form-label small") }}
+                                     {{ package_form.agreed_price(class="form-control form-control-sm", type="number", step="0.01", min="0") }}
+                                 </div>
+                                  <div class="mb-2">
+                                     {{ package_form.delivery_notes.label(class="form-label small") }}
+                                     {{ package_form.delivery_notes(class="form-control form-control-sm", rows="2") }}
+                                 </div>
+                                 {{ package_form.submit(class="btn btn-info w-100 text-dark") }}
+                                  <small class="form-text text-muted d-block text-center mt-1">The driver needs to approve your request.</small>
+                             </form>
+                         </div>
+                     </div>
+                 {% endif %}
+
+            {% else %} {# User not logged in #}
+                 <div class="alert alert-info" role="alert">
+                    <a href="{{ url_for('auth.login', next=request.url) }}">Log in</a> or <a href="{{ url_for('auth.register') }}">Register</a> to book a seat or request package delivery.
+                </div>
+            {% endif %}
+        </div> {# End Right Column #}
+    </div> {# End Row #}
+{% endblock %}

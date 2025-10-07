@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="px-4 py-5 my-5 text-center" >
+    <img class="d-block mx-auto mb-4" src="{{ url_for('static', filename='logo.png') }}" alt="no logo" width="155" height="120"> <!-- Placeholder Logo -->
+    <h1 class="display-5 fw-bold">Welcome to PoolPal</h1>
+    <div class="col-lg-6 mx-auto">
+      <p class="lead mb-4">Find carpools, share taxi rides, join family trips, or even send packages along the way. Connect, share, and save!</p>
+      <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+        <a href="{{ url_for('main.list_trips') }}" class="btn btn-primary btn-lg px-4 gap-3">Find a Ride</a>
+        <a href="{{ url_for('main.create_trip') }}" class="btn btn-outline-secondary btn-lg px-4">Offer a Ride</a>
+      </div>
+    </div>
+  </div>
+
+  {% if trips %}
+  <h2 class="text-center mb-4">Upcoming Trips</h2>
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    {% for trip in trips %}
+      <div class="col">
+        {% include '_trip_card.html' %}
+      </div>
+    {% endfor %}
+  </div>
+  <div class="text-center mt-4">
+      <a href="{{ url_for('main.list_trips') }}" class="btn btn-outline-primary">View All Trips</a>
+  </div>
+  {% endif %}
+
+{% endblock %}

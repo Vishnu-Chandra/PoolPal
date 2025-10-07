@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <h1 class="text-center mb-4">Offer a Ride / Create Trip</h1>
+        <form method="POST" action="" novalidate>
+            {{ form.hidden_tag() }}
+            <div class="row g-3">
+                 <div class="col-md-6 mb-3">
+                    {{ form.trip_type.label(class="form-label") }}
+                    {{ form.trip_type(class="form-select" + (" is-invalid" if form.trip_type.errors else "")) }}
+                    {% if form.trip_type.errors %}
+                        <div class="invalid-feedback">{% for error in form.trip_type.errors %}{{ error }}{% endfor %}</div>
+                    {% endif %}
+                </div>
+                 <div class="col-md-6 mb-3">
+                     {{ form.departure_time.label(class="form-label") }}
+                     {{ form.departure_time(class="form-control" + (" is-invalid" if form.departure_time.errors else "")) }}
+                      {% if form.departure_time.errors %}
+                        <div class="invalid-feedback">{% for error in form.departure_time.errors %}{{ error }}{% endfor %}</div>
+                    {% endif %}
+                 </div>
+
+                <div class="col-md-6 mb-3">
+                    {{ form.origin.label(class="form-label") }}
+                    {{ form.origin(class="form-control" + (" is-invalid" if form.origin.errors else "")) }}
+                     {% if form.origin.errors %}
+                        <div class="invalid-feedback">{% for error in form.origin.errors %}{{ error }}{% endfor %}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.destination.label(class="form-label") }}
+                    {{ form.destination(class="form-control" + (" is-invalid" if form.destination.errors else "")) }}
+                     {% if form.destination.errors %}
+                        <div class="invalid-feedback">{% for error in form.destination.errors %}{{ error }}{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    {{ form.total_seats.label(class="form-label") }}
+                    {{ form.total_seats(class="form-control" + (" is-invalid" if form.total_seats.errors else ""), type="number", min="1") }}
+                    {% if form.total_seats.errors %}
+                        <div class="invalid-feedback">{% for error in form.total_seats.errors %}{{ error }}{% endfor %}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.price_per_seat.label(class="form-label") }}
+                    {{ form.price_per_seat(class="form-control" + (" is-invalid" if form.price_per_seat.errors else ""), type="number", step="0.01", min="0") }}
+                     {% if form.price_per_seat.errors %}
+                        <div class="invalid-feedback">{% for error in form.price_per_seat.errors %}{{ error }}{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-12 mb-3">
+                    {{ form.vehicle_details.label(class="form-label") }}
+                    {{ form.vehicle_details(class="form-control" + (" is-invalid" if form.vehicle_details.errors else "")) }}
+                     {% if form.vehicle_details.errors %}
+                        <div class="invalid-feedback">{% for error in form.vehicle_details.errors %}{{ error }}{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                 <div class="col-12 mb-3">
+                    {{ form.description.label(class="form-label") }}
+                    {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows=3) }}
+                    {% if form.description.errors %}
+                        <div class="invalid-feedback">{% for error in form.description.errors %}{{ error }}{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                {# Conditional field for packages - requires JS or reload #}
+                <div class="col-12 mb-3" id="package-option" > {# Add style="display:none;" initially, show with JS #}
+                     <div class="form-check">
+                        {{ form.accepting_packages(class="form-check-input") }}
+                        {{ form.accepting_packages.label(class="form-check-label") }}
+                    </div>
+                    <small class="form-text text-muted">Check this only if you selected 'Carpool' and are willing to carry small packages for others.</small>
+                </div>
+            </div>
+
+            <div class="d-grid mt-3">
+                {{ form.submit(class="btn btn-primary btn-lg") }}
+            </div>
+        </form>
+    </div>
+</div>
+
+{# Basic JS to show/hide package option based on trip type selection #}
+<script>
+    const tripTypeSelect = document.getElementById('trip_type');
+    const packageOptionDiv = document.getElementById('package-option');
+
+    function togglePackageOption() {
+        if (tripTypeSelect.value === 'CARPOOL') {
+            packageOptionDiv.style.display = 'block';
+        } else {
+            packageOptionDiv.style.display = 'none';
+            // Optionally uncheck the box if hidden
+            // document.getElementById('accepting_packages').checked = false;
+        }
+    }
+    // Initial check on page load
+    togglePackageOption();
+    // Add event listener
+    tripTypeSelect.addEventListener('change', togglePackageOption);
+</script>
+{% endblock %}

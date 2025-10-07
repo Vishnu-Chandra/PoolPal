@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1 class="mb-4">Available Trips</h1>
+
+    {# Filtering Options #}
+    <div class="mb-4">
+        Filter by Type:
+        <a href="{{ url_for('main.list_trips', type='ALL') }}" class="btn btn-sm {{ 'btn-primary' if not current_filter or current_filter == 'ALL' else 'btn-outline-secondary' }}">All</a>
+        {% for t_name, t_value in TripType.__members__.items() %}
+        <a href="{{ url_for('main.list_trips', type=t_name) }}" class="btn btn-sm {{ 'btn-primary' if current_filter == t_name else 'btn-outline-secondary' }}">{{ t_value }}</a>
+        {% endfor %}
+    </div>
+
+    {% if trips.items %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for trip in trips.items %}
+            <div class="col">
+                {% include '_trip_card.html' %} {# Reuse the trip card partial #}
+            </div>
+            {% endfor %}
+        </div>
+
+        {# Pagination Links #}
+        <nav aria-label="Trip navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                <li class="page-item {{ 'disabled' if not trips.has_prev else '' }}">
+                    <a class="page-link" href="{{ url_for('main.list_trips', page=trips.prev_num, type=current_filter) }}">Previous</a>
+                </li>
+                {% for page_num in trips.iter_pages() %}
+                    {% if page_num %}
+                        <li class="page-item {{ 'active' if page_num == trips.page else '' }}">
+                            <a class="page-link" href="{{ url_for('main.list_trips', page=page_num, type=current_filter) }}">{{ page_num }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {{ 'disabled' if not trips.has_next else '' }}">
+                    <a class="page-link" href="{{ url_for('main.list_trips', page=trips.next_num, type=current_filter) }}">Next</a>
+                </li>
+            </ul>
+        </nav>
+    {% else %}
+        <p class="text-center">No upcoming trips found matching your criteria.</p>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>My Booked Rides</h1>
+    <p>These are the trips you have booked seats on.</p>
+
+     {% if bookings.items %}
+        <div class="list-group">
+            {% for booking in bookings.items %}
+            <div class="list-group-item flex-column align-items-start mb-2 shadow-sm"> {# Removed link from whole item #}
+                <div class="d-flex w-100 justify-content-between">
+                    <h5 class="mb-1">
+                        <a href="{{ url_for('main.trip_detail', trip_id=booking.trip.id) }}">
+                        {{ booking.trip.origin }} <i class="fas fa-long-arrow-alt-right"></i> {{ booking.trip.destination }}
+                        </a>
+                     </h5>
+                    <small>{{ booking.trip.departure_time.strftime('%Y-%m-%d %H:%M') }}</small>
+                </div>
+                <p class="mb-1">
+                     <span class="badge bg-secondary">{{ booking.trip.trip_type.value }}</span>
+                     <span class="ms-2">Driver: {{ booking.trip.owner.username }}</span>
+                     <span class="ms-2 fw-bold">You booked: {{ booking.seats_booked }} seat{{ 's' if booking.seats_booked > 1 else '' }}</span>
+                </p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <small>Booking Status: {{ booking.status }}</small>
+                    {% if booking.status == 'Confirmed' and booking.trip.departure_time > datetime.utcnow() %} {# Only allow cancel if Confirmed and in future #}
+                        <form action="{{ url_for('main.cancel_booking', booking_id=booking.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel this booking?');" class="d-inline">
+                            <input type="hidden" name="csrf_token"/>
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancel Booking</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+         {# Pagination Links (Copy from list_trips.html and adjust route) #}
+         <nav aria-label="My Bookings navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                <li class="page-item {{ 'disabled' if not bookings.has_prev else '' }}">
+                    <a class="page-link" href="{{ url_for('main.my_bookings', page=bookings.prev_num) }}">Previous</a>
+                </li>
+                {% for page_num in bookings.iter_pages() %}
+                    {% if page_num %}
+                        <li class="page-item {{ 'active' if page_num == bookings.page else '' }}">
+                            <a class="page-link" href="{{ url_for('main.my_bookings', page=page_num) }}">{{ page_num }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {{ 'disabled' if not bookings.has_next else '' }}">
+                    <a class="page-link" href="{{ url_for('main.my_bookings', page=bookings.next_num) }}">Next</a>
+                </li>
+            </ul>
+        </nav>
+
+    {% else %}
+        <p>You haven't booked any trips yet. <a href="{{ url_for('main.list_trips') }}">Find a ride?</a></p>
+    {% endif %}
+{% endblock %}

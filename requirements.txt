@@ -1,0 +1,13 @@
+# requirements.txt
+
+Flask
+Flask-SQLAlchemy
+Flask-WTF
+Flask-Login
+Flask-Migrate         # Recommended for database schema changes
+Werkzeug              # Usually installed with Flask, good to list explicitly
+python-dotenv         # For loading .env files (like SECRET_KEY)
+email-validator       # Often required by Flask-WTF for Email() validator
+
+# Optional: If you prefer managing Bootstrap via pip instead of CDN links
+# Flask-Bootstrap # Or Flask-Bootstrap5 if using Bootstrap 5 specifically

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>My Sent Packages</h1>
+    <p>These are the package delivery requests you have made.</p>
+
+     {% if packages.items %}
+        <div class="list-group">
+            {% for package in packages.items %}
+            <div class="list-group-item list-group-item-action flex-column align-items-start mb-2 shadow-sm">
+                <div class="d-flex w-100 justify-content-between">
+                    <h5 class="mb-1">Package: {{ package.description }}</h5>
+                    {# Use status badges for clarity #}
+                    {% set status_badge = {'Pending Acceptance': 'bg-warning text-dark', 'Accepted': 'bg-success', 'Rejected': 'bg-danger', 'In Transit': 'bg-info text-dark', 'Delivered': 'bg-secondary', 'Cancelled': 'bg-secondary'} %}
+                    {# Adjust based on whether you use Enum or string for status #}
+                    <span class="badge {{ status_badge.get(package.status.value if package.status is mapping else package.status, 'bg-light text-dark') }}">
+                        {{ package.status.value if package.status is mapping else package.status }} {# Display status value #}
+                    </span>
+                </div>
+                <p class="mb-1">
+                    <strong>Trip:</strong>
+                    <a href="{{ url_for('main.trip_detail', trip_id=package.trip.id) }}">
+                        {{ package.trip.origin }} <i class="fas fa-long-arrow-alt-right"></i> {{ package.trip.destination }}
+                    </a>
+                     on {{ package.trip.departure_time.strftime('%Y-%m-%d %H:%M') }}
+                     (Driver: {{ package.trip.owner.username }})
+                </p>
+                <small>
+                    Size: {{ package.size or 'N/A' }} |
+                    Price: ${{ "%.2f"|format(package.price) if package.price else 'N/A' }} |
+                    Requested on: {{ package.created_at.strftime('%Y-%m-%d') if package.created_at else 'N/A' }}
+                </small>
+                {# Optional: Add a button to cancel PENDING requests #}
+                {% if (package.status.value if package.status is mapping else package.status) == 'Pending Acceptance' %}
+                    <form action="#" method="POST" class="d-inline float-end" onsubmit="return confirm('Cancel this package request? (Feature not implemented)');">
+                        {# <input type="hidden" name="csrf_token" > #} {# Add back if using CSRF #}
+                        <button type="submit" class="btn btn-sm btn-outline-danger disabled">Cancel Request</button>
+                    </form>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+         {# Pagination Links (Adapt from other 'my_' pages) #}
+         <nav aria-label="My Packages navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                <li class="page-item {{ 'disabled' if not packages.has_prev else '' }}">
+                    <a class="page-link" href="{{ url_for('main.my_packages', page=packages.prev_num) }}">Previous</a>
+                </li>
+                {% for page_num in packages.iter_pages() %}
+                    {% if page_num %}
+                        <li class="page-item {{ 'active' if page_num == packages.page else '' }}">
+                            <a class="page-link" href="{{ url_for('main.my_packages', page=page_num) }}">{{ page_num }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {{ 'disabled' if not packages.has_next else '' }}">
+                    <a class="page-link" href="{{ url_for('main.my_packages', page=packages.next_num) }}">Next</a>
+                </li>
+            </ul>
+        </nav>
+
+    {% else %}
+        <p>You haven't requested any package deliveries yet.</p>
+        <p>You can request package delivery on eligible <a href="{{ url_for('main.list_trips', type='CARPOOL') }}">Carpool trips</a>.</p>
+    {% endif %}
+
+{% endblock %}
